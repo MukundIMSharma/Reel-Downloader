@@ -1,0 +1,473 @@
+# Build an Instagram Reel Downloader
+
+Build a complete, production-quality web application that allows users to download **public Instagram Reels that they are authorized to download** in two formats:
+
+1. **MP4** — video with audio
+2. **MP3** — audio only
+
+Do not implement or attempt to bypass Instagram private-account restrictions, authentication walls, DRM, or other access controls.
+
+## Tech Stack
+
+### Frontend
+
+* React
+* Vite
+* Tailwind CSS
+* Clean, modern responsive UI
+* Dark theme
+* Mobile-friendly
+
+### Backend
+
+* Python
+* FastAPI
+* `yt-dlp`
+* FFmpeg
+
+### Deployment
+
+* Docker
+* Backend should be deployable on Render/Railway/VPS
+* Frontend should be deployable separately or served by the backend
+
+## Core User Flow
+
+The user should see:
+
+* Application title: **Instagram Reel Downloader**
+* URL input field
+* MP4 download button
+* MP3 download button
+* Loading/progress state
+* Error message area
+* Successful download state
+
+Example:
+
+```text
+Instagram Reel Downloader
+
+Download public Instagram Reels in MP4 or MP3.
+
+[ Paste Instagram Reel URL here                  ]
+
+[ Download MP4 ]    [ Download MP3 ]
+
+                    Downloading...
+```
+
+## Backend API
+
+Create:
+
+```text
+POST /api/download
+```
+
+Request:
+
+```json
+{
+  "url": "https://www.instagram.com/reel/...",
+  "format": "mp4"
+}
+```
+
+Allowed formats:
+
+```text
+mp4
+mp3
+```
+
+Return an appropriate response that allows the browser to download the generated file.
+
+Also create:
+
+```text
+GET /api/health
+```
+
+which returns:
+
+```json
+{
+  "status": "ok"
+}
+```
+
+## URL Validation
+
+Before downloading:
+
+* Validate that the URL is an Instagram URL.
+* Accept common public Reel URL formats.
+* Reject obviously invalid URLs.
+* Do not accept arbitrary URLs for downloading.
+* Return useful HTTP errors.
+
+Example error:
+
+```json
+{
+  "error": "Invalid Instagram Reel URL"
+}
+```
+
+## MP4 Download
+
+Use `yt-dlp`.
+
+Prefer the best available video + audio combination and merge into MP4.
+
+The output should ultimately be:
+
+```text
+video.mp4
+```
+
+Do not unnecessarily re-encode video if yt-dlp/FFmpeg can simply merge the streams.
+
+## MP3 Download
+
+Use `yt-dlp` to obtain the best available audio and FFmpeg to extract/convert it to:
+
+```text
+audio.mp3
+```
+
+Use a reasonable audio bitrate such as 192 kbps.
+
+## Temporary Files
+
+Do NOT permanently store downloaded Instagram content.
+
+Use a temporary directory for each download:
+
+```text
+request
+   ↓
+temporary directory
+   ↓
+yt-dlp
+   ↓
+FFmpeg if necessary
+   ↓
+return file
+   ↓
+delete temporary files
+```
+
+Make sure cleanup happens even when an exception occurs.
+
+Use Python's `tempfile` facilities where appropriate.
+
+## Security Requirements
+
+Do not:
+
+* Execute arbitrary user-provided shell commands.
+* Pass the entire URL directly into shell strings.
+* Allow arbitrary domains.
+* Attempt to bypass private Instagram accounts.
+* Store Instagram credentials.
+* Store downloaded content permanently.
+
+Use Python subprocess APIs safely if subprocess execution is required.
+
+## Error Handling
+
+Handle at least:
+
+* Invalid URL
+* Unsupported URL
+* Instagram content unavailable
+* Private/restricted content
+* yt-dlp failure
+* FFmpeg failure
+* Network timeout
+* Download failure
+* Unsupported format
+* Unexpected server error
+
+Return clean JSON errors for API failures.
+
+The frontend should display human-readable messages.
+
+For example:
+
+```text
+Unable to download this Reel.
+The Reel may be private, unavailable, or unsupported.
+```
+
+Do not expose Python stack traces to the frontend.
+
+## Frontend Requirements
+
+Build a polished interface rather than a basic HTML form.
+
+### Design
+
+Use:
+
+* Dark modern UI
+* Centered downloader card
+* Subtle gradients
+* Rounded inputs/buttons
+* Good spacing
+* Responsive layout
+* Loading animation
+* Clear typography
+* Accessible buttons
+* Mobile support
+
+The UI should feel similar to a modern SaaS utility rather than a generic HTML page.
+
+### States
+
+Implement these states:
+
+```text
+IDLE
+ ↓
+VALIDATING
+ ↓
+DOWNLOADING
+ ↓
+PROCESSING
+ ↓
+SUCCESS
+```
+
+and:
+
+```text
+ERROR
+```
+
+During processing, disable the download buttons so the user cannot accidentally submit multiple requests.
+
+## Download Behavior
+
+When the backend returns the file:
+
+* Trigger a browser download automatically.
+* Do not open the raw API response in a new tab.
+* Clean up the generated object URL on the frontend.
+* Show a success message.
+
+Example:
+
+```text
+✓ Download completed
+
+Your MP4 file is ready.
+```
+
+## Backend Architecture
+
+Separate responsibilities.
+
+Suggested structure:
+
+```text
+backend/
+├── app/
+│   ├── main.py
+│   ├── routes/
+│   │   └── download.py
+│   ├── services/
+│   │   └── downloader.py
+│   ├── models/
+│   │   └── schemas.py
+│   └── utils/
+│       ├── validation.py
+│       └── cleanup.py
+├── requirements.txt
+└── Dockerfile
+```
+
+Do not put the entire application inside `main.py`.
+
+## Configuration
+
+Use environment variables where appropriate.
+
+Create:
+
+```text
+.env.example
+```
+
+Do not commit `.env`.
+
+## Logging
+
+Implement useful server-side logging:
+
+```text
+Request received
+URL validated
+Download started
+Download completed
+File returned
+Temporary files cleaned
+```
+
+Do not log sensitive credentials or unnecessary user data.
+
+## Rate Limiting / Abuse Protection
+
+Because this application invokes a relatively expensive downloader, add a simple protection mechanism suitable for a small deployment.
+
+At minimum:
+
+* Limit simultaneous downloads.
+* Prevent obviously abusive requests.
+* Set reasonable download/request timeouts.
+
+Do not over-engineer this into a distributed system.
+
+## Docker
+
+Create a Dockerfile that includes:
+
+* Python
+* FastAPI
+* yt-dlp
+* FFmpeg
+
+The container must be able to run the application with something equivalent to:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+If the frontend is served separately, document that clearly.
+
+## README
+
+Create a detailed README containing:
+
+### 1. Project overview
+
+Explain what the application does.
+
+### 2. Architecture
+
+Explain:
+
+```text
+React
+  ↓
+FastAPI
+  ↓
+yt-dlp
+  ↓
+FFmpeg
+  ↓
+Temporary file
+  ↓
+Browser download
+```
+
+### 3. Local setup
+
+Give exact commands.
+
+### 4. FFmpeg installation
+
+Explain how to install FFmpeg on:
+
+* Windows
+* Linux
+* macOS
+
+### 5. Running backend
+
+Example:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+### 6. Running frontend
+
+Example:
+
+```bash
+npm install
+npm run dev
+```
+
+### 7. Docker
+
+Explain how to build and run the container.
+
+### 8. API documentation
+
+Document all endpoints and request/response formats.
+
+### 9. Limitations
+
+Clearly explain that Instagram changes can break downloader functionality and that only publicly accessible/authorized content should be downloaded.
+
+## Testing
+
+Create tests for:
+
+* URL validation
+* Invalid format
+* API health endpoint
+* Invalid Instagram URL
+* Error handling
+
+Do not make automated tests depend on repeatedly downloading real Instagram content.
+
+Mock yt-dlp in unit tests.
+
+## Code Quality
+
+Follow these rules:
+
+* Type hints in Python
+* Pydantic models for API input
+* Clear function names
+* Small functions
+* Proper exception handling
+* No hardcoded secrets
+* No unnecessary dependencies
+* No dead code
+* No giant files
+* No TODO placeholders for core functionality
+
+## Important Codex Instructions
+
+Before writing code:
+
+1. Inspect the existing repository.
+2. Determine whether a project already exists.
+3. Reuse existing structure where sensible.
+4. Do not unnecessarily rewrite unrelated files.
+5. Create a short implementation plan.
+6. Then implement the application.
+
+After implementation:
+
+1. Run the backend tests.
+2. Run frontend lint/build if configured.
+3. Fix errors.
+4. Verify the API structure.
+5. Verify Docker configuration.
+6. Review the project for obvious security issues.
+7. Give me a concise final summary containing:
+
+   * Files created/modified
+   * How to run locally
+   * How to run with Docker
+   * Tests performed
+   * Known limitations
+
+Do not stop after creating a skeleton. Implement the complete working MVP.
