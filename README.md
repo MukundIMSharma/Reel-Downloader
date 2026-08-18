@@ -99,6 +99,23 @@ uvicorn app.main:app --host 0.0.0.0 --port $PORT
 
 The image builds the React frontend and serves it from FastAPI, so only one container and one exposed port are required.
 
+## Deployment
+
+### Deploy to Render
+
+You can deploy this application directly to Render. We have pre-configured a `render.yaml` blueprint with the correct environment variables, Docker context, and health check endpoints.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/MukundIMSharma/Reel-Downloader)
+
+#### Manual Deployment Settings on Render:
+If you prefer to set up the Web Service manually on Render, use the following configurations:
+- **Language/Runtime:** `Docker`
+- **Root Directory:** (leave blank)
+- **Dockerfile Path:** `backend/Dockerfile`
+- **Docker Build Context:** `.`
+- **Health Check Path:** `/api/health`
+- **Start Command:** (leave blank)
+
 ## API
 
 ### `GET /api/health`
